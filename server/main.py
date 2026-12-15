@@ -46,12 +46,20 @@ def number(x):
 
 def group_summary(sample,at):
     sums = {}
+    times = {}
+    entries = {}
     coverage = [0,0]
     for (index,venue),(stamp,positions) in sample.items():
         if not -5000<=at-stamp<=90*60000:
             continue
         coverage[int(bool(venue))]+=1
-        for s,d,value in positions:
+        for s,d,value,*entry in positions:
+            first,last=times.get(s,(stamp,stamp))
+            times[s]=min(first,stamp),max(last,stamp)
+            avg=entries.setdefault(s,[[[0,0],[0,0]],[[0,0],[0,0]]])[index%2][int(d<0)]
+            if entry and entry[0]>0:
+                avg[0]+=abs(d)*entry[0]
+                avg[1]+=abs(d)
             groups = sums.setdefault(s,[[0,0,0,0],[0,0,0,0]])
             row=groups[index%2]
             row[int(d<0)]+=1
@@ -63,7 +71,8 @@ def group_summary(sample,at):
         if min(sum(p[:2]),sum(n[:2]))>=10:
             a,b=p[0]/sum(p[:2]),n[0]/sum(n[:2])
             bias=int(a>=.6 and b<=.4)-int(a<=.4 and b>=.6)
-        out[s]=dict(rows=groups,bias=bias)
+        out[s]=dict(rows=groups,bias=bias,oldest=times[s][0],latest=times[s][1],
+                    entries=[[cost/qty if qty else None for cost,qty in row] for row in entries[s]])
     return out,coverage
 
 
@@ -75,6 +84,7 @@ class Engine:
         PRAGMA journal_mode=WAL;
         PRAGMA synchronous=NORMAL;
         PRAGMA cache_size=-4096;
+        CREATE TABLE IF NOT EXISTS grouped(id INTEGER PRIMARY KEY, payload TEXT);
         CREATE TABLE IF NOT EXISTS history(s TEXT PRIMARY KEY, bars TEXT);
         CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY, posted INTEGER, state TEXT, payload TEXT);
         CREATE INDEX IF NOT EXISTS recent ON plans(posted);
@@ -101,6 +111,28 @@ class Engine:
         self.failed=[]
         self.price_at={}
         self.leader_time=0
+        self.snapshot_time=0
+        self.saved=None
+        row=self.db.execute('SELECT payload FROM grouped WHERE id=1').fetchone()
+        if row:
+            self.saved=json.loads(row[0])
+            self.refresh_groups(now())
+
+    def refresh_groups(self,ts):
+        groups,cover=group_summary(self.sample,ts)
+        # Keep one anonymous, unexpired pass while a new pool warms up.
+        if self.saved and -5000<=ts-self.saved['oldest']<=90*60000 and min(cover)<min(self.saved['cover']):
+            self.groups,self.cover=self.saved['groups'],self.saved['cover']
+            self.snapshot_time=self.saved['stamp']
+            return
+        self.saved=None
+        self.snapshot_time=0
+        self.groups,self.cover=groups,cover
+        if self.pool_size and min(cover)==self.pool_size and ts-getattr(self,'saved_at',0)>60000:
+            self.saved_at=ts
+            block=dict(groups=groups,cover=cover,stamp=ts,oldest=min(v[0] for v in self.sample.values()))
+            self.db.execute('INSERT OR REPLACE INTO grouped VALUES (1,?)',(dump(block),))
+            self.db.commit()
 
     async def info(self,**body):
         # One shared queue for venue discovery, backfills and public samples.
@@ -329,7 +361,9 @@ class Engine:
                     continue
                 start=(ts//Q+1)*Q
                 self.put(key,dict(**hit,s=s,posted=ts,end=end,start=start,cursor=start,state='Waiting',
-                    price=x['p'],rv=st['rv'],rs=st['rs'],bias=self.groups.get(s,{}).get('bias',0)))
+                    price=x['p'],rv=st['rv'],rs=st['rs'],bias=self.groups.get(s,{}).get('bias',0),
+                    atPost=self.groups.get(s),trend=st['trend'],ret=st['ret'],close=a[-1][4],
+                    vol=x['vol'],oi=x.get('oi'),atr=st['atr'],box=st['box']))
         self.db.commit()
 
     def fresh(self,s,ts):
@@ -378,7 +412,8 @@ class Engine:
         if len(pool)<40:
             raise ValueError()
         self.sample.clear()
-        self.groups={}
+        row=self.db.execute('SELECT payload FROM grouped WHERE id=1').fetchone()
+        self.saved=json.loads(row[0]) if row else None
         self.pool_size=len(pool)
         start=now()
         while now()-start<6*H:
@@ -394,8 +429,8 @@ class Engine:
                             pos=entry['position']
                             s=pos['coin']
                             size,value=number(pos['szi']),number(pos['positionValue'])
-                            if size and value>0 and s in self.markets and s.startswith('xyz:')==bool(dex):
-                                positions.append((s,size,value))
+                            if size and value>0 and s in self.markets and (s.startswith('xyz:') if dex else ':' not in s):
+                                positions.append((s,size,value,number(pos.get('entryPx'))))
                         self.sample[i,dex]=stamp,positions
                         self.group_time=stamp
                     except Exception:
@@ -406,7 +441,7 @@ class Engine:
         last=0
         while True:
             if now()-last>15000:
-                self.groups,self.cover=group_summary(self.sample,now())
+                self.refresh_groups(now())
                 last=now()
             self.evaluate()
             await asyncio.sleep(1)
@@ -414,7 +449,7 @@ class Engine:
     def scorecard(self):
         if now()-self.last_stats<10000:
             return self.cache
-        stats=defaultdict(lambda:dict(n=0,wins=0,r=0,aligned=0))
+        stats=defaultdict(lambda:dict(n=0,wins=0,r=0,aligned=0,alignedWins=0,alignedR=0))
         rows=self.db.execute("SELECT payload FROM plans WHERE state IN ('Stop','Target','Timeout') ORDER BY posted DESC LIMIT 10000")
         for row in rows:
             p=json.loads(row[0])
@@ -422,7 +457,10 @@ class Engine:
             x['n']+=1
             x['wins']+=int(p['score']>0)
             x['r']+=p['score']
-            x['aligned']+=int(p.get('bias')==p['side'])
+            if p.get('bias')==p['side']:
+                x['aligned']+=1
+                x['alignedWins']+=int(p['score']>0)
+                x['alignedR']+=p['score']
         recent=[json.loads(r[0]) for r in self.db.execute("SELECT payload FROM plans WHERE state NOT IN ('Waiting','Open') ORDER BY posted DESC LIMIT 100")]
         self.cache=dict(stats=stats,recent=recent)
         self.last_stats=now()
@@ -434,7 +472,8 @@ class Engine:
             perps=len(self.markets),priced=sum(self.fresh(s,t) for s in self.markets),
             studied=sum(self.study.get(s,{}).get('end')==(t-4000)//Q*Q for s in self.markets),
             evaluated=self.last_eval,catalog=self.catalog_time,failed=self.failed,
-            sample=self.pool_size,coverage=self.cover,groupTime=self.group_time,leaderTime=self.leader_time,
+            sample=max(self.pool_size,max(self.cover)),coverage=self.cover,snapshotTime=self.snapshot_time,
+            groupTime=max((g['latest'] for g in self.groups.values()),default=0) if self.snapshot_time else self.group_time,leaderTime=self.leader_time,
             active=len(self.active),lag=sorted(self.latency)[len(self.latency)//2] if self.latency else None)
 
     def board(self):
@@ -539,4 +578,3 @@ def create_app(engine,online=True):
 if __name__=='__main__':
     engine=Engine(Path(os.environ['DATA_DIR']))
     web.run_app(create_app(engine),host=os.environ['HOST'],port=int(os.environ['PORT']),access_log=None)
-
