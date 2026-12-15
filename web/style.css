@@ -80,3 +80,75 @@ dialog::backdrop{background:#02070ac9}
 .tabs button.active,#views button.active{background:#263529;color:var(--lime);border-color:#506a3c}
 #detail:not(.focused) .mobile{display:none}
 @media(max-width:540px){#tools input{font-size:14px}}
+
+/* Plan comparisons */
+#context{padding:12px 18px;font-size:13px;background:#0e161c;color:#b8c8d3;line-height:1.6}
+#context b{color:var(--ink)}
+#context button{font-size:12px;padding:4px 9px;min-height:32px}
+#work{grid-template-columns:minmax(0,1.13fr) minmax(390px,1fr)}
+#detail{max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:thin;scrollbar-color:#384c59 transparent}
+.plan,.related{display:block;width:100%;text-align:left;position:relative;background:transparent;border:0;border-top:1px solid #2b3943;border-radius:0;padding:18px 20px}
+.plan:hover,.related:hover{background:#18252e}
+.plan.chosen{background:linear-gradient(105deg,#1c302e,#17232c);box-shadow:inset 3px 0 var(--lime)}
+.plan:focus-visible,.related:focus-visible{outline-offset:-3px}
+.planTop,.prices,.vote{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.planTop .symbol b{font-size:18px;letter-spacing:-.4px;color:#fff;overflow-wrap:anywhere}
+.dir{font-size:11px;letter-spacing:1px;padding:3px 7px;border-radius:5px;background:#1e3933}
+.dir.down{background:#40272b}
+.distance{margin-left:auto;font-weight:600;color:#c7d7f2;font-size:13px}
+.planSub{display:block;margin:7px 0 0;font-size:14px;color:#eef5fa}
+.planSub span,.vote{font-size:12px;color:#acbdcb;font-weight:400}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:13px 0}
+.prices>span{min-width:0;overflow-wrap:anywhere;border-left:1px solid #344550;padding-left:14px}
+.prices>span:first-child{border:0;padding:0;color:#f2f6ff}
+.prices strong{font-size:clamp(15px,1.38vw,21px);letter-spacing:-.35px;font-weight:620}
+.prices small{font-size:12px;color:#b1c1d0}
+.why{display:block;color:#cedae3;line-height:1.5;font-weight:400}
+.vote{margin-top:10px;gap:4px 14px}
+.lead{margin-top:18px}
+#detailContent>.prices{padding:14px;border:1px solid #35464e;border-radius:10px;background:#18252c}
+#detail h3{color:#e5edf3}
+#detail p{color:#bbcad6;font-size:14px;margin:6px 0}
+#detail h2{font-size:19px}
+.amounts{font-size:13px}
+.amounts>span:last-child{text-align:right}
+#results .plan .why{display:none}
+#results .plan .prices{max-width:600px}
+#results .score{grid-template-columns:2fr .5fr .8fr .7fr}
+#pulse button{padding:10px 14px}
+#pulse strong{display:inline-block;font-size:17px;margin:2px 8px 0 0}
+#pulse svg{max-width:34%}
+.heading{padding:20px 0 16px}
+#pulse{margin-bottom:14px}
+@media(max-width:860px){
+ #detail{max-height:none}
+ #detail:not(.focused){display:none}
+ .plan{padding:15px}
+ .planTop .symbol b{font-size:16px}
+ .prices strong{font-size:17px}
+ #pulse{display:flex;overflow:auto;gap:7px;scrollbar-width:none}
+ #pulse button{flex:1 0 auto;min-width:132px;padding:8px 10px}
+ #pulse svg,#pulse .sub{display:none}
+ #pulse strong{font-size:14px}
+ #pulse button>div{font-size:11px}
+ #views{justify-content:space-between}
+ #views button{padding:8px 6px}
+ .plan .prices>span,#detail .prices>span{padding-left:8px}
+ .prices>span:first-child{padding-left:0!important}
+ .prices strong{font-size:clamp(13px,4vw,18px)}
+ .prices small{font-size:11px}
+ .planTop{gap:6px}
+ .vote{gap:4px 10px}
+ .distance{font-size:12px}
+ #context{padding:10px 13px}
+ #detailContent>.prices{padding:10px}
+ #results .score{grid-template-columns:1.6fr .55fr .8fr .7fr}
+}
+@media(max-width:375px){
+ #views button{font-size:11px;padding:7px 4px}
+ .plan{padding:12px}
+ .prices strong{font-size:12.5px}
+ .prices small{font-size:10px}
+ .price{gap:3px}
+ .grid{padding-inline:8px}
+}

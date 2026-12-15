@@ -15,17 +15,17 @@
 <div class="mode">Paper only</div><button id="help" aria-label="Scan guide">?</button>
 </div></header>
 <main class="wrap">
-<div class="heading"><div><div class="label">HYPERLIQUID &nbsp; / &nbsp; PERPETUALS</div><h1 id="title">Setup desk</h1></div>
+<div class="heading"><div><div class="label">HYPERLIQUID &nbsp; / &nbsp; PERPETUALS</div><h1 id="title">Paper plans</h1></div>
 <div id="status" role="status">Connecting…</div></div>
 <div id="pulse"></div>
 <section id="tools">
 <div id="types" class="tabs"></div><input type="search" id="query" placeholder="Find market" aria-label="Search markets">
-<select id="sort" aria-label="Sort markets"><option value="rank">Confluence</option><option value="vol">24h volume</option><option value="dist">Closest limit</option><option value="rs">Strength vs BTC</option><option value="rv">Relative volume</option></select>
+<select id="sort" aria-label="Sort markets"><option value="rank">Wallets first</option><option value="vol">24h volume</option><option value="dist">Closest limit</option><option value="rs">Strength vs BTC</option><option value="rv">Relative volume</option></select>
 <button id="filterToggle">Filters</button>
 </section>
 <div id="filters" hidden></div>
 <section id="work">
-<div class="panel list"><div id="views"></div><div id="rows"></div></div>
+<div class="panel list"><div id="views"></div><div id="context"></div><div id="rows"></div></div>
 <aside class="panel" id="detail"></aside>
 </section>
 <section id="results" hidden></section>
@@ -33,10 +33,10 @@
 </main>
 <dialog id="guide"><form method="dialog"><button aria-label="Close guide">×</button></form>
 <div class="label">PARALLAX / FIELD NOTES</div><h2>Reading the desk</h2>
-<p>Start with a waiting plan. Read the chart from left to right, check where the level came from, then compare the two wallet groups. A match is a hypothesis for paper study. The sort order measures agreement, never odds of winning.</p>
+<p>Waiting shows paper limits still ahead of the mark. With wallets keeps only those where the profitable majority backs the direction and the losing majority takes the other side. Open means a simulated entry was touched in a completed candle. A watch is an early observation, shown separately under Markets. Read the chart from left to right, check where the level came from, then compare the two wallet groups. A match is a hypothesis for paper study. The sort order measures agreement, never odds of winning.</p>
 <h3>Live and closed</h3><p>Marks stream from Hyperliquid. The delay metric measures median exchange trade time to server receipt on BTC, ETH, SOL and HYPE. Clock differences affect it. It excludes the phone connection. Charts use completed 15-minute candles. Missing history pauses new plans. The full catalog loads before the candle history, which is backfilled gradually to share the IP budget.</p>
 <div id="legend"></div>
-<h3>Wallets</h3><p>Up to 240 public leaderboard addresses per group with at least $10k equity, active in both periods, with positive or negative P&amp;L over both the week and month. The sample rotates through native and xyz positions. Shares count holders, not dollars. A split requires ten holders in each group and opposite majorities of at least 60%. A shared direction with the profitable side counts as alignment. Holdings may be hedged. No private or proprietary signals.</p>
-<h3>Paper ledger</h3><p>Levels freeze at detection. Only a limit still ahead of the mark and a target beyond it qualify. A complete 15-minute candle must touch the limit during the next four bars. An entry candle can stop out but cannot earn a target. Stop wins ties. Open studies time out after 16 bars. Missing history leaves a gap. Costs assume 6.5 basis points per side and exclude funding. R is the original limit-to-stop distance. Results cover the latest 10,000 scored plans. Overlapping cases are correlated.</p>
+<h3>Wallets</h3><p>Up to 240 public leaderboard addresses per group with at least $10k equity, active in both periods, with positive or negative P&amp;L over both the week and month. The sample rotates through native and xyz positions. Shares count holders, not dollars. A split requires ten holders in each group and opposite majorities of at least 60%. Smart and Stupid are shorthand for the profitable and losing samples. These are independent Hyperliquid groups. They do not reproduce a third-party rating. Chart rules create plans. Wallet agreement changes the shortlist and is recorded separately at posting. Positions are checked in rotation and expire after 90 minutes. Average entry uses position size. Holdings may be hedged. No private or proprietary signals.</p>
+<h3>Paper ledger</h3><p>Levels freeze at detection. Only a limit still ahead of the mark and a target beyond it qualify. One average range means the mean true range of the previous 14 candles. A complete 15-minute candle must touch the limit during the next four bars. An entry candle can stop out but cannot earn a target. Stop wins ties. Open studies time out after 16 bars. Missing history leaves a gap. Costs assume 6.5 basis points per side and exclude funding. R is the original limit-to-stop distance. Results cover the latest 10,000 scored plans. Overlapping cases are correlated.</p>
 </dialog>
 </body></html>
