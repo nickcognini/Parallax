@@ -120,3 +120,39 @@ class Routes(unittest.IsolatedAsyncioTestCase):
             finally:
                 e.db.close()
 
+
+class WalletEvidence(unittest.TestCase):
+    def test_holder_bias_not_dollar_bias(self):
+        sample={(i,''):(i,[('BTC',1 if i%2==0 else -1,100,110+i)]) for i in range(20)}
+        sample[0,'']=(0,[('BTC',-1,999999,120)])
+        g=group_summary(sample,100)[0]['BTC']
+        self.assertEqual(g['bias'],1)
+        self.assertEqual(g['entries'][0],[120,120])
+        self.assertEqual([g['oldest'],g['latest']],[0,19])
+
+    def test_persist_summary_only_and_expire(self):
+        t=120*Q
+        with tempfile.TemporaryDirectory() as tmp,patch('main.now',return_value=t+1000):
+            e=Engine(Path(tmp))
+            e.pool_size=20
+            e.sample={(i,venue):(t,[('BTC',1 if i%2==0 else -1,100,111)] if not venue else [])
+                      for i in range(20) for venue in ('','xyz')}
+            e.refresh_groups(t)
+            e.db.close()
+            e=Engine(Path(tmp))
+            self.assertEqual(e.groups['BTC']['bias'],1)
+            self.assertFalse(e.sample)
+            self.assertEqual(e.cover,[20,20])
+            e.refresh_groups(t+2*H)
+            self.assertFalse(e.groups)
+            self.assertEqual(e.cover,[0,0])
+            e.db.close()
+
+    def test_breakdown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            e=Engine(Path(tmp))
+            for i,bias in enumerate([1,0,-1]):
+                e.put(str(i),dict(name='Break',posted=i,state='Target',score=1,side=1,bias=bias))
+            stat=e.scorecard()['stats']['Break · Long']
+            self.assertEqual([stat['n'],stat['aligned'],stat['alignedWins'],stat['alignedR']],[3,1,1,1])
+            e.db.close()
